@@ -83,3 +83,79 @@ sudo chmod -R g+w /var/www/app/storage /var/www/app/bootstrap/cache
 ```
 - `deploy` = dono do código · `www-data` (PHP/Nginx) = só lê o código, só escreve em `storage` e `bootstrap/cache`.
 - **Repor estas permissões no fim de cada deploy** — ficheiros novos nascem com o umask de quem os cria.
+
+## Processos
+```bash
+ps aux | grep [n]ginx            # procurar processo (o [n] esconde o próprio grep)
+ps -o user,pid,ppid,cmd -C nginx # utilizador, PID e PID do pai
+pstree -p                        # árvore de processos
+top / htop                       # monitor em tempo real
+nproc                            # número de núcleos
+uptime                           # load average (1, 5, 15 min)
+```
+- Load average > `nproc` → servidor sobrecarregado.
+
+## Sinais
+| Sinal | Nº | Efeito |
+|---|---|---|
+| SIGTERM | 15 | Pede para terminar; o processo pode limpar (padrão do `kill`) |
+| SIGKILL | 9 | Morte imediata pelo kernel; não pode ser apanhado — último recurso |
+| SIGHUP | 1 | Muitos serviços recarregam a configuração |
+| SIGINT | 2 | Ctrl+C |
+```bash
+kill <PID>                       # SIGTERM
+sudo kill -9 <PID>               # SIGKILL
+sudo systemctl kill -s TERM <svc>  # sinal ao processo de um serviço
+trap 'comando' TERM              # num script: reagir a um sinal
+```
+
+## systemd
+```bash
+systemctl status <svc>           # estado, PID, memória, últimas linhas de log
+sudo systemctl start|stop|restart <svc>
+sudo systemctl reload <svc>      # recarrega a config sem derrubar ligações
+sudo systemctl enable --now <svc>  # arranca já e no boot
+sudo systemctl disable --now <svc>
+sudo systemctl daemon-reload     # depois de criar/alterar um unit file
+systemctl is-active|is-enabled <svc>
+systemctl show -p MainPID --value <svc>
+```
+- Unit files próprios: `/etc/systemd/system/` · de pacotes: `/usr/lib/systemd/system/` (não alterar).
+- `Restart=on-failure` reinicia se o processo morrer com erro ou por sinal; saída com código 0 não conta.
+- `User=` no unit file → serviço corre sem root (menor privilégio).
+
+## Logs (journalctl)
+```bash
+journalctl -u <svc>              # logs de um serviço
+journalctl -u <svc> -f           # em tempo real (Ctrl+C sai, o serviço continua)
+journalctl -u <svc> -n 20        # últimas 20 linhas
+journalctl -u <svc> --since "10 min ago"
+journalctl -p err -b             # só erros desde o arranque
+```
+
+## Nginx
+```bash
+sudo nginx -t                    # testar a config ANTES de aplicar
+sudo nginx -t && sudo systemctl reload nginx   # sequência segura
+```
+- `reload` com config errada → recusado, o site continua no ar.
+- `restart` com config errada → o Nginx pára e não volta.
+- Configs extra em `/etc/nginx/conf.d/*.conf`; logs em `/var/log/nginx/`.
+- Master corre como root (portas < 1024, certificados); workers como `www-data`.
+
+## Portas
+```bash
+sudo ss -tulpn                   # que processo escuta em que IP:porta
+curl -I http://localhost         # testar um site (só cabeçalhos)
+```
+- `0.0.0.0` = todas as interfaces (público) · `127.0.0.1` = só a própria máquina.
+- Base de dados sempre em `127.0.0.1`; aceder de fora por túnel SSH.
+- `curl (7)` imediato = serviço parado · timeout = firewall/rede · 502/504 = backend em baixo.
+
+## apt
+```bash
+sudo apt update && sudo apt upgrade -y
+sudo apt install -y <pacote>
+sudo apt remove|purge <pacote>   # purge apaga também a configuração
+dpkg -L <pacote>                 # ficheiros instalados pelo pacote
+```

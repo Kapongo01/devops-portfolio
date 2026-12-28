@@ -51,3 +51,21 @@ Contexto: faço deploy em dois tipos de ambiente:
 - Ao abrir `wsl` no PowerShell entrei na distro `docker-desktop` → resolvido com `wsl --set-default Ubuntu-24.04`.
 
 **Próximo:** Dia 3 — processos, serviços (systemd) e pacotes.
+
+## Dia 3 — 02/12 a 28/12/2026 — Processos, serviços e pacotes
+**Teoria:** processos e sinais, systemd (units, enable, restart), journalctl, apt.
+**Prática:** Nginx e MySQL instalados; erro de configuração provocado e diagnosticado; serviço próprio `heartbeat` com systemd.
+
+**O que aprendi:**
+- Master do Nginx corre como root (portas < 1024, certificados); workers como `www-data` — se um worker for comprometido, o atacante fica limitado.
+- `nginx -t` antes de qualquer alteração; `reload` com config errada é recusado, `restart` deita o site abaixo.
+- Diagnóstico de incidente: sintoma (`curl`) → estado (`systemctl status`) → causa (`journalctl`, com ficheiro e linha) → correcção → validação.
+- MySQL escuta em `127.0.0.1` (só local); Nginx em `0.0.0.0` (público). Base de dados nunca exposta.
+- SIGTERM: o `trap` corre e o serviço sai com código 0 → não é reiniciado. SIGKILL: sem limpeza, o systemd reinicia (PID 5970 → 6168).
+- `sleep 10 &` + `wait $!` faz o script reagir ao sinal de imediato.
+
+**Dúvidas / bloqueios:**
+- O WSL ficou bloqueado depois de o PC ficar ligado de um dia para o outro (ambiente de trabalho preto, Docker "WSL is unresponsive") → resolvido reiniciando o PC.
+- Gralhas: `systemdctl`, `config.d` em vez de `conf.d` → usar Tab para completar.
+
+**Próximo:** Dia 4 — texto e logs (pipes, grep, awk, análise do access.log do Nginx).

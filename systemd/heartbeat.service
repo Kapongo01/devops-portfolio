@@ -1,0 +1,14 @@
+[Unit]
+Description=Heartbeat de teste (formação DevOps)
+After=network.target
+
+[Service]
+Type=simple
+User=deploy
+Group=deploy
+ExecStart=/usr/local/bin/heartbeat.sh
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
